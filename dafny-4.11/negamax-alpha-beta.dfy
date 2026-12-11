@@ -20,7 +20,7 @@ abstract module NegamaxKnuth1975Module
   {
     // Negamax with alpha-beta pruning: combines negamax simplicity with pruning efficiency
     method Negamax(u: Node, alpha: bounded_int, beta: bounded_int) returns (result: bounded_int)
-      requires turn_based()
+      requires turn_based(u)
       requires alpha < beta
       ensures is_negamax_ab_result(result, u, alpha, beta)
     {
@@ -36,7 +36,7 @@ abstract module NegamaxKnuth1975Module
         var value: bounded_int := alpha;
 
         for i := 0 to |u.children|
-          invariant turn_based()
+          invariant turn_based(u)
           invariant 0 <= i <= |u.children|
           invariant alpha <= value < beta
           invariant is_partial_negamax_ab_result(value, u, i, alpha, beta)
@@ -64,7 +64,7 @@ abstract module NegamaxKnuth1975Module
 
   // Proves correctness when negamax alpha-beta pruning triggers early loop termination
   lemma LoopBreakLemma(u: Node, v: Node, i: nat, alpha: bounded_int, beta: bounded_int, old_value: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u.children|
     requires v == u.children[i]
     requires value == max(old_value, -negamax_v)
@@ -77,11 +77,12 @@ abstract module NegamaxKnuth1975Module
     reveal is_negamax_ab_result();
     ChildrenAppendLemma(u, i);
     PartialNegamaxLemma(u);
+    PartialNegamaxUpperBoundLemma(u, i + 1);
   }
 
   // Proves loop invariant maintenance for negamax alpha-beta algorithm
   lemma LoopMaintenanceLemma(u: Node, v: Node, i: nat, alpha: bounded_int, beta: bounded_int, old_value: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u.children|
     requires v == u.children[i]
     requires value == max(old_value, -negamax_v)
@@ -111,7 +112,7 @@ abstract module NegamaxFishburn1983Module
   class NegamaxFishburn1983Algorithm
   {
     method Negamax(u: Node, alpha: bounded_int, beta: bounded_int) returns (result: bounded_int)
-      requires turn_based()
+      requires turn_based(u)
       requires alpha < beta
       ensures is_negamax_ab_result(result, u, alpha, beta)
     {
@@ -148,7 +149,7 @@ abstract module NegamaxFishburn1983Module
   }
 
   lemma LoopBreakLemma(u: Node, v: Node, i: nat, alpha: bounded_int, beta: bounded_int, old_value: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u.children|
     requires v == u.children[i]
     requires value == max(old_value, -negamax_v)
@@ -161,10 +162,11 @@ abstract module NegamaxFishburn1983Module
     reveal is_negamax_ab_result();
     ChildrenAppendLemma(u, i);
     PartialNegamaxLemma(u);
+    PartialNegamaxUpperBoundLemma(u, i + 1);
   }
 
   lemma LoopMaintenanceLemma(u: Node, v: Node, i: nat, alpha: bounded_int, beta: bounded_int, old_value: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u.children|
     requires v == u.children[i]
     requires value == max(old_value, -negamax_v)
@@ -195,7 +197,7 @@ abstract module NegamaxWikipedia2025Module
   {
     method Negamax(u: Node, alpha0: bounded_int, beta0: bounded_int) returns (result: bounded_int)
       requires alpha0 < beta0
-      requires turn_based()
+      requires turn_based(u)
       ensures is_negamax_ab_result(result, u, alpha0, beta0)
     {
       reveal partial_negamax();
@@ -235,7 +237,7 @@ abstract module NegamaxWikipedia2025Module
   }
 
   lemma LoopBreakLemma(u: Node, v: Node, i: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, alpha: bounded_int, old_value: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u.children|
     requires v == u.children[i]
     requires alpha >= beta0
@@ -251,10 +253,11 @@ abstract module NegamaxWikipedia2025Module
     reveal is_negamax_ab_result();
     ChildrenAppendLemma(u, i);
     PartialNegamaxLemma(u);
+    PartialNegamaxUpperBoundLemma(u, i + 1);
   }
 
   lemma LoopMaintenanceLemma(u: Node, v: Node, i: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, alpha: bounded_int, old_value: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u.children|
     requires v == u.children[i]
     requires old_value <= alpha0 ==> old_alpha == alpha0
@@ -287,7 +290,7 @@ abstract module NegamaxWikipedia2025NonStrictModule
   class NegamaxWikipedia2025NonStrictAlgorithm
   {
     method Negamax(u: Node, alpha0: bounded_int, beta0: bounded_int) returns (result: bounded_int)
-      requires turn_based()
+      requires turn_based(u)
       requires alpha0 <= beta0
       ensures is_negamax_ab_result(result, u, alpha0, beta0)
     {
@@ -342,7 +345,7 @@ abstract module NegamaxWikipedia2025NonStrictModule
   }
 
   lemma LoopBreakLemma(u: Node, v: Node, i: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, alpha: bounded_int, old_value: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u.children|
     requires v == u.children[i]
     requires alpha > beta0
@@ -357,10 +360,11 @@ abstract module NegamaxWikipedia2025NonStrictModule
     reveal is_negamax_ab_result();
     ChildrenAppendLemma(u, i);
     PartialNegamaxLemma(u);
+    PartialNegamaxUpperBoundLemma(u, i + 1);
   }
 
   lemma LoopMaintenanceLemma(u: Node, v: Node, i: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, alpha: bounded_int, old_value: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u.children|
     requires v == u.children[i]
     requires alpha <= beta0
@@ -399,7 +403,7 @@ abstract module NegamaxDepthLimitedModule
   {
     // Negamax with depth limit: stops search at specified depth
     method Negamax(u: Node, depth: nat) returns (result: bounded_int)
-      requires turn_based()
+      requires turn_based(u)
       ensures result == negamax(truncate_at_depth(u, depth))
       decreases depth
     {
@@ -416,6 +420,7 @@ abstract module NegamaxDepthLimitedModule
         var value: bounded_int := -INFINITY;
 
         for i := 0 to |u.children|
+          invariant turn_based(u)
           invariant 0 <= i <= |u.children|
           invariant |u.children| == |u_.children|
           invariant value == partial_negamax(u_, i)
@@ -424,6 +429,7 @@ abstract module NegamaxDepthLimitedModule
           ghost var old_value := value;
 
           var v := u.children[i];
+          TurnBasedChildLemma(u, i);
           var negamax_v := Negamax(v, depth - 1);
           value := max(value, -negamax_v);
 
@@ -436,7 +442,7 @@ abstract module NegamaxDepthLimitedModule
   }
 
   lemma LoopMaintenanceLemma(u: Node, u_: Node, v: Node, i: nat, depth: nat, old_value: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u_.children|
     requires u_ == truncate_at_depth(u, depth)
     requires |u.children| == |u_.children|
@@ -451,6 +457,7 @@ abstract module NegamaxDepthLimitedModule
     reveal is_negamax_ab_result();
     ChildrenAppendLemma(u_, i);
     TruncateLemma(u, i, depth);
+    TurnBasedTruncateLemma(u, depth);
     PartialNegamaxLemma(u_);
   }
 
@@ -465,7 +472,7 @@ abstract module NegamaxAlphaBetaDepthLimitedModule
   class NegamaxAlphaBetaDepthLimitedAlgorithm
   {
     method Negamax(u: Node, alpha0: bounded_int, beta0: bounded_int, depth: nat) returns (result: bounded_int)
-      requires turn_based()
+      requires turn_based(u)
       requires alpha0 < beta0
       ensures is_negamax_ab_result(result, truncate_at_depth(u, depth), alpha0, beta0)
       decreases depth
@@ -527,7 +534,7 @@ abstract module NegamaxAlphaBetaDepthLimitedModule
   }
 
   lemma LoopMaintenanceLemma(u: Node, u_: Node, v: Node, i: nat, depth: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, alpha: bounded_int, old_value: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u_.children|
     requires u_ == truncate_at_depth(u, depth)
     requires |u.children| == |u_.children|
@@ -546,6 +553,7 @@ abstract module NegamaxAlphaBetaDepthLimitedModule
     reveal is_negamax_ab_result();
     ChildrenAppendLemma(u_, i);
     TruncateLemma(u, i, depth);
+    TurnBasedTruncateLemma(u, depth);
     PartialNegamaxLemma(u_);
   }
 
@@ -557,7 +565,7 @@ abstract module NegamaxAlphaBetaDepthLimitedModule
   }
 
   lemma LoopBreakLemma(u: Node, u_: Node, v: Node, i: nat, depth: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, alpha: bounded_int, old_value: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u_.children|
     requires u_ == truncate_at_depth(u, depth)
     requires |u.children| == |u_.children|
@@ -575,7 +583,9 @@ abstract module NegamaxAlphaBetaDepthLimitedModule
     reveal is_negamax_ab_result();
     ChildrenAppendLemma(u_, i);
     TruncateLemma(u, i, depth);
+    TurnBasedTruncateLemma(u, depth);
     PartialNegamaxLemma(u);
+    PartialNegamaxUpperBoundLemma(u_, i + 1);
   }
 } // module NegamaxAlphaBetaDepthLimitedModule
 
@@ -583,7 +593,7 @@ abstract module NegamaxAlphaBetaDepthLimitedModule
 abstract module NegamaxPVSModule refines NegamaxAlphaBetaDepthLimitedModule
 {
   lemma PVSLemma(u: Node, u_: Node, v: Node, i: nat, depth: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, alpha: bounded_int, old_value: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires alpha0 < beta0
     requires depth > 0
     requires old_alpha == alpha
@@ -602,7 +612,7 @@ abstract module NegamaxPVSModule refines NegamaxAlphaBetaDepthLimitedModule
   class NegamaxPVSAlgorithm
   {
     method Negamax(u: Node, alpha0: bounded_int, beta0: bounded_int, depth: nat) returns (result: bounded_int)
-      requires turn_based()
+      requires turn_based(u)
       requires alpha0 < beta0
       ensures is_negamax_ab_result(result, truncate_at_depth(u, depth), alpha0, beta0)
       decreases depth

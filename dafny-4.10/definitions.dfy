@@ -45,10 +45,13 @@ abstract module Definitions
     else truncate_at_depth_list(v[..|v|-1], depth) + [truncate_at_depth(v[|v|-1], depth)]
   }
 
-  // Predicate ensuring alternating player colors in game tree (turn-based games)
-  ghost predicate turn_based()
+  // Predicate ensuring alternating player colors in the game tree rooted
+  // at u (turn-based games): every child has the opposite color of its
+  // parent, recursively. (A global version quantifying over all Node
+  // values is false: Node_(0, White, [Node_(0, White, [])]) violates it.)
+  ghost predicate turn_based(u: Node)
   {
-    forall u: Node, v: Node | v in u.children :: color(v) == -color(u)
+    forall v | v in u.children :: color(v) == -color(u) && turn_based(v)
   }
 
   // Converts node color to numeric representation: White=1, Black=-1

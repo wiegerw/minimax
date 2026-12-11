@@ -68,7 +68,6 @@ abstract module MinimaxTTPModule
 
     // Implementation of the MT-SSS* / minimax version of Plaat et al. 1996.
     method Minimax(u: Node, alpha0: bounded_int, beta0: bounded_int) returns (result: bounded_int)
-      requires turn_based()
       requires alpha0 < beta0
       requires is_valid_table(T)
       modifies this`T
@@ -108,7 +107,6 @@ abstract module MinimaxTTPModule
         var value: bounded_int := INFINITY;
 
         for i := 0 to |u.children|
-          invariant turn_based()
           invariant is_valid_table(T)
           invariant 0 <= i <= |u.children|
           invariant alpha0 < beta <= beta0
@@ -140,7 +138,6 @@ abstract module MinimaxTTPModule
         var value: bounded_int := -INFINITY;
 
         for i := 0 to |u.children|
-          invariant turn_based()
           invariant is_valid_table(T)
           invariant 0 <= i <= |u.children|
           invariant alpha0 <= alpha < beta0
@@ -187,7 +184,6 @@ abstract module MinimaxTTPModule
   }
 
   lemma LoopBreakBlackLemma(u: Node, v: Node, i: nat, alpha0: bounded_int, beta0: bounded_int, old_beta: bounded_int, old_value: bounded_int, beta: bounded_int, value: bounded_int, minimax_v: bounded_int)
-    requires turn_based()
     requires u.color == Black
     requires 0 <= i < |u.children|
     requires v == u.children[i]
@@ -207,7 +203,6 @@ abstract module MinimaxTTPModule
   }
 
   lemma LoopMaintenanceBlackLemma(u: Node, v: Node, i: nat, alpha0: bounded_int, beta0: bounded_int, old_beta: bounded_int, old_value: bounded_int, beta: bounded_int, value: bounded_int, minimax_v: bounded_int)
-    requires turn_based()
     requires u.color == Black
     requires 0 <= i < |u.children|
     requires v == u.children[i]
@@ -230,7 +225,6 @@ abstract module MinimaxTTPModule
   }
 
   lemma LoopBreakWhiteLemma(u: Node, v: Node, i: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, old_value: bounded_int, alpha: bounded_int, value: bounded_int, minimax_v: bounded_int)
-    requires turn_based()
     requires u.color == White
     requires 0 <= i < |u.children|
     requires v == u.children[i]
@@ -250,7 +244,6 @@ abstract module MinimaxTTPModule
   }
 
   lemma LoopMaintenanceWhiteLemma(u: Node, v: Node, i: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, old_value: bounded_int, alpha: bounded_int, value: bounded_int, minimax_v: bounded_int)
-    requires turn_based()
     requires u.color == White
     requires 0 <= i < |u.children|
     requires v == u.children[i]
@@ -282,7 +275,7 @@ abstract module MinimaxDepthTTPModule
   import opened Lemmas
   import opened ExpansionModule
 
-  ghost predicate is_minimax_tt_result(value: bounded_int, u: Node, alpha: bounded_int, beta: bounded_int, depth: nat)
+  opaque ghost predicate is_minimax_tt_result(value: bounded_int, u: Node, alpha: bounded_int, beta: bounded_int, depth: nat)
   {
     exists u': Node :: is_expansion(u', u, depth) && is_minimax_ab_result(value, u', alpha, beta)
   }
@@ -310,6 +303,7 @@ abstract module MinimaxDepthTTPModule
     ensures t.lowerbound >= beta ==> is_minimax_tt_result(t.lowerbound, u, alpha, beta, depth)
     ensures t.upperbound <= alpha ==> is_minimax_tt_result(t.upperbound, u, alpha, beta, depth)
   {
+    reveal is_minimax_tt_result();
     reveal is_minimax_ab_result();
     if t.lowerbound >= beta
     {
@@ -336,6 +330,7 @@ abstract module MinimaxDepthTTPModule
       var upper := if result < beta0 then result else INFINITY;
       is_valid_table(T[u := PlaatTableEntry_(lower, upper, depth)])
   {
+    reveal is_minimax_tt_result();
     reveal is_minimax_ab_result();
   }
 
@@ -345,7 +340,6 @@ abstract module MinimaxDepthTTPModule
 
     // Implementation of the depth-limited MT-SSS* / minimax version of Plaat et al. 1996.
     method Minimax(u: Node, alpha0: bounded_int, beta0: bounded_int, depth: nat) returns (result: bounded_int)
-      requires turn_based()
       requires alpha0 < beta0
       requires is_valid_table(T)
       modifies this`T
@@ -387,7 +381,6 @@ abstract module MinimaxDepthTTPModule
         var value: bounded_int := INFINITY;
 
         for i := 0 to |u.children|
-          invariant turn_based()
           invariant is_valid_table(T)
           invariant 0 <= i <= |u.children|
           invariant alpha0 < beta <= beta0
@@ -419,7 +412,6 @@ abstract module MinimaxDepthTTPModule
         var value: bounded_int := -INFINITY;
 
         for i := 0 to |u.children|
-          invariant turn_based()
           invariant is_valid_table(T)
           invariant 0 <= i <= |u.children|
           invariant alpha0 <= alpha < beta0
@@ -469,6 +461,7 @@ abstract module MinimaxDepthTTPModule
     requires depth == 0 || |u.children| == 0
     ensures is_minimax_tt_result(u.eval, u, alpha0, beta0, depth)
   {
+    reveal is_minimax_tt_result();
     reveal is_minimax_ab_result();
     ghost var u' := truncate_at_depth(u, 0);
     ghost var value := u.eval;
@@ -504,7 +497,6 @@ abstract module MinimaxDepthTTPModule
   }
 
   lemma LoopBreakBlackLemma(u: Node, v: Node, i: nat, depth: nat, alpha0: bounded_int, beta0: bounded_int, old_beta: bounded_int, old_value: bounded_int, beta: bounded_int, value: bounded_int, minimax_v: bounded_int)
-    requires turn_based()
     requires u.color == Black
     requires 0 <= i < |u.children|
     requires depth > 0
@@ -518,6 +510,7 @@ abstract module MinimaxDepthTTPModule
     requires i > 0 ==> exists u': Node :: is_expansion(u', u, depth) && is_partial_minimax_ab_result(old_value, u', i, alpha0, beta0)
     ensures is_minimax_tt_result(value, u, alpha0, beta0, depth)
   {
+    reveal is_minimax_tt_result();
     reveal partial_minimax();
     reveal is_minimax_ab_result();
     var v': Node :| is_expansion(v', v, depth - 1) && is_minimax_ab_result(minimax_v, v', alpha0, old_beta);
@@ -538,7 +531,6 @@ abstract module MinimaxDepthTTPModule
   }
 
   lemma LoopBreakWhiteLemma(u: Node, v: Node, i: nat, depth: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, old_value: bounded_int, alpha: bounded_int, value: bounded_int, minimax_v: bounded_int)
-    requires turn_based()
     requires u.color == White
     requires 0 <= i < |u.children|
     requires depth > 0
@@ -552,6 +544,7 @@ abstract module MinimaxDepthTTPModule
     requires i > 0 ==> exists u': Node :: is_expansion(u', u, depth) && is_partial_minimax_ab_result(old_value, u', i, alpha0, beta0)
     ensures is_minimax_tt_result(value, u, alpha0, beta0, depth)
   {
+    reveal is_minimax_tt_result();
     reveal partial_minimax();
     reveal is_minimax_ab_result();
     var v': Node :| is_expansion(v', v, depth - 1) && is_minimax_ab_result(minimax_v, v', old_alpha, beta0);
@@ -572,7 +565,6 @@ abstract module MinimaxDepthTTPModule
   }
 
   lemma LoopMaintenanceWhiteLemma(u: Node, v: Node, i: nat, depth: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, old_value: bounded_int, alpha: bounded_int, value: bounded_int, minimax_v: bounded_int)
-    requires turn_based()
     requires u.color == White
     requires 0 <= i < |u.children|
     requires depth > 0
@@ -589,6 +581,7 @@ abstract module MinimaxDepthTTPModule
     ensures exists u': Node :: is_expansion(u', u, depth) && is_partial_minimax_ab_result(value, u', i + 1, alpha0, beta0)
     ensures i == |u.children| - 1 ==> is_minimax_tt_result(value, u, alpha0, beta0, depth)
   {
+    reveal is_minimax_tt_result();
     reveal partial_minimax();
     reveal is_minimax_ab_result();
 
@@ -618,7 +611,6 @@ abstract module MinimaxDepthTTPModule
   }
 
   lemma LoopMaintenanceBlackLemma(u: Node, v: Node, i: nat, depth: nat, alpha0: bounded_int, beta0: bounded_int, old_beta: bounded_int, old_value: bounded_int, beta: bounded_int, value: bounded_int, minimax_v: bounded_int)
-    requires turn_based()
     requires u.color == Black
     requires 0 <= i < |u.children|
     requires depth > 0
@@ -635,6 +627,7 @@ abstract module MinimaxDepthTTPModule
     ensures exists u': Node :: is_expansion(u', u, depth) && is_partial_minimax_ab_result(value, u', i + 1, alpha0, beta0)
     ensures i == |u.children| - 1 ==> is_minimax_tt_result(value, u, alpha0, beta0, depth)
   {
+    reveal is_minimax_tt_result();
     reveal partial_minimax();
     reveal is_minimax_ab_result();
     var v': Node :| is_expansion(v', v, depth - 1) && is_minimax_ab_result(minimax_v, v', alpha0, old_beta);
@@ -766,7 +759,7 @@ abstract module NegamaxTTPModule
 
     // Implementation of the MT-SSS* / negamax version of Plaat et al. 1996.
     method Negamax(u: Node, alpha0: bounded_int, beta0: bounded_int) returns (result: bounded_int)
-      requires turn_based()
+      requires turn_based(u)
       requires alpha0 < beta0
       requires is_valid_table(T)
       modifies this`T
@@ -774,9 +767,6 @@ abstract module NegamaxTTPModule
       ensures is_valid_table(T)
       decreases u
     {
-      reveal partial_negamax();
-      reveal is_negamax_ab_result();
-
       var alpha := alpha0;
       var beta := beta0;
 
@@ -806,7 +796,7 @@ abstract module NegamaxTTPModule
         var value: bounded_int := -INFINITY;
 
         for i := 0 to |u.children|
-          invariant turn_based()
+          invariant turn_based(u)
           invariant is_valid_table(T)
           invariant 0 <= i <= |u.children|
           invariant alpha0 <= alpha < beta0
@@ -848,7 +838,7 @@ abstract module NegamaxTTPModule
   }
 
   lemma LoopBreakLemma(u: Node, v: Node, i: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, old_value: bounded_int, alpha: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u.children|
     requires v == u.children[i]
     requires alpha >= beta0
@@ -865,10 +855,11 @@ abstract module NegamaxTTPModule
 
     ChildrenAppendLemma(u, i);
     PartialNegamaxLemma(u);
+    PartialNegamaxUpperBoundLemma(u, i + 1);
   }
 
   lemma LoopMaintenanceLemma(u: Node, v: Node, i: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, old_value: bounded_int, alpha: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u.children|
     requires v == u.children[i]
     requires alpha0 <= old_alpha < beta0
@@ -966,7 +957,7 @@ abstract module NegamaxDepthTTPModule
 
     // Implementation of the depth-limited MT-SSS* / negamax version of Plaat et al. 1996.
     method Negamax(u: Node, alpha0: bounded_int, beta0: bounded_int, depth: nat) returns (result: bounded_int)
-      requires turn_based()
+      requires turn_based(u)
       requires alpha0 < beta0
       requires is_valid_table(T)
       modifies this`T
@@ -1005,7 +996,7 @@ abstract module NegamaxDepthTTPModule
         var value: bounded_int := -INFINITY;
 
         for i := 0 to |u.children|
-          invariant turn_based()
+          invariant turn_based(u)
           invariant is_valid_table(T)
           invariant 0 <= i <= |u.children|
           invariant alpha0 <= alpha < beta0
@@ -1063,7 +1054,7 @@ abstract module NegamaxDepthTTPModule
   }
 
   lemma LoopBreakHelperLemma(u: Node, u': Node, v: Node, v': Node, i: nat, depth: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, old_value: bounded_int, alpha: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u')
     requires 0 <= i < |u.children|
     requires |u.children| == |u'.children|
     requires u' == replace_child(u, i, v')
@@ -1076,13 +1067,17 @@ abstract module NegamaxDepthTTPModule
     ensures is_negamax_ab_result(value, u', alpha0, beta0)
   {
     reveal is_negamax_ab_result();
-    reveal partial_negamax();
+    assert u'.children[..i] == u.children[..i];
+    assert partial_negamax(u', i) == partial_negamax(u, i) by { reveal partial_negamax(); }
+    assert partial_negamax(u', i) == -minimum'(apply_negamax(u'.children[..i])) by { reveal partial_negamax(); }
     NegamaxMinMaxLemma(u', i);
-    PartialNegamaxLemma(u');
+    assert u'.children[i] == v';
+    PartialNegamaxUpperBoundLemma(u', i + 1);
+    assert value <= negamax(u');
   }
 
   lemma LoopBreakLemma(u: Node, v: Node, i: nat, depth: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, old_value: bounded_int, alpha: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u.children|
     requires depth > 0
     requires v == u.children[i]
@@ -1101,6 +1096,8 @@ abstract module NegamaxDepthTTPModule
     {
       var u': Node :| is_expansion(u', u, depth) && is_partial_negamax_ab_result(old_value, u', i, alpha0, beta0);
       var u'' := replace_child(u', i, v');
+      assert is_expansion(u'', u, depth);
+      TurnBasedExpansionLemma(u'', u, depth);
       LoopBreakHelperLemma(u', u'', v, v', i, depth, alpha0, beta0, old_alpha, old_value, alpha, value, negamax_v);
     }
     else
@@ -1108,6 +1105,7 @@ abstract module NegamaxDepthTTPModule
       reveal partial_negamax();
       var u' := replace_child(u, i, v');
       ExpansionReplaceChildLemma(u, u', v, v', i, depth);
+      TurnBasedExpansionLemma(u', u, depth);
       LoopBreakHelperLemma(u, u', v, v', i, depth, alpha0, beta0, old_alpha, old_value, alpha, value, negamax_v);
     }
   }
@@ -1132,7 +1130,7 @@ abstract module NegamaxDepthTTPModule
   }
 
   lemma LoopMaintenanceLemma(u: Node, v: Node, i: nat, depth: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, old_value: bounded_int, alpha: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u.children|
     requires depth > 0
     requires v == u.children[i]
@@ -1157,6 +1155,7 @@ abstract module NegamaxDepthTTPModule
       var u': Node :| is_expansion(u', u, depth) && is_partial_negamax_ab_result(old_value, u', i, alpha0, beta0);
       var u'' := replace_child(u', i, v');
       assert is_expansion(u'', u, depth);
+      TurnBasedExpansionLemma(u'', u, depth);
       LoopMaintenanceHelperLemma(u', u'', v, v', i, depth, alpha0, beta0, old_alpha, old_value, alpha, value, negamax_v);
 
       if i == |u.children| - 1
@@ -1173,6 +1172,7 @@ abstract module NegamaxDepthTTPModule
       LoopMaintenanceHelperLemma(u, u', v, v', i, depth, alpha0, beta0, old_alpha, old_value, alpha, value, negamax_v);
       if i == |u.children| - 1
       {
+        TurnBasedExpansionLemma(u', u, depth);
         PartialNegamaxAlphaBetaLemma(value, u', i + 1, alpha0, beta0);
       }
     }

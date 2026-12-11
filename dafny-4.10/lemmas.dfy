@@ -39,9 +39,37 @@ abstract module Lemmas
     assert u.children[..|u.children|] == u.children;
   }
 
+  // The children of a turn-based node have the opposite color and are
+  // turn-based themselves
+  lemma TurnBasedChildLemma(u: Node, i: nat)
+    requires turn_based(u)
+    requires 0 <= i < |u.children|
+    ensures color(u.children[i]) == -color(u)
+    ensures turn_based(u.children[i])
+  {
+    assert u.children[i] in u.children;
+  }
+
+  // Truncating a turn-based tree yields a turn-based tree
+  lemma TurnBasedTruncateLemma(u: Node, depth: nat)
+    requires turn_based(u)
+    ensures turn_based(truncate_at_depth(u, depth))
+  {
+    var u' := truncate_at_depth(u, depth);
+    if depth > 0
+    {
+      forall w' | w' in u'.children ensures color(w') == -color(u') && turn_based(w')
+      {
+        var j :| 0 <= j < |u'.children| && u'.children[j] == w';
+        TurnBasedChildLemma(u, j);
+        TurnBasedTruncateLemma(u.children[j], depth - 1);
+      }
+    }
+  }
+
   // Proves that partial negamax over all children equals full negamax
   lemma PartialNegamaxLemma(u: Node)
-    requires turn_based()
+    requires turn_based(u)
     requires |u.children| > 0
     ensures partial_negamax(u, |u.children|) == negamax(u)
   {
@@ -82,25 +110,68 @@ abstract module Lemmas
 
   // Proves equivalence between two negamax definitions in turn-based games
   lemma NegamaxDefinitionsLemma(u: Node)
-    requires turn_based()
+    requires turn_based(u)
     ensures negamax(u) == negamax'(u)
   {
+    if |u.children| > 0
+    {
+      NegamaxChildrenLemma(u);
+    }
+  }
+
+  // The maximum of the negated values is minus the minimum
+  lemma MaximumNegatedLemma(a: seq<int>)
+    requires |a| > 0
+    ensures maximum(negated(a)) == -minimum(a)
+  {
+    var m := minimum(a);
+    var i :| 0 <= i < |a| && a[i] == m;
+    assert negated(a)[i] == -m;
+    var j :| 0 <= j < |a| && negated(a)[j] == maximum(negated(a));
+    assert a[j] >= m;
   }
 
   // Proves negamax equals negative minimum of children's negamax values
   lemma NegamaxChildrenLemma(u: Node)
-    requires turn_based()
+    requires turn_based(u)
     requires |u.children| > 0
     ensures negamax(u) == -minimum(apply_negamax(u.children))
   {
+    var v := u.children;
+    forall i | 0 <= i < |v|
+      ensures color(v[i]) == -color(u)
+    {
+      TurnBasedChildLemma(u, i);
+    }
     if u.color == Black
     {
-      assert apply_minimax(u.children) == apply_negamax(u.children);
-    }  
+      assert apply_minimax(v) == apply_negamax(v);
+      assert negamax(u) == -minimum(apply_minimax(v));
+    }
     else
     {
-      MinimaxNegamaxLemma(u.children);
-      assert apply_minimax(u.children) == negated(apply_negamax(u.children));
+      MinimaxNegamaxLemma(v);
+      assert apply_minimax(v) == negated(apply_negamax(v));
+      MaximumNegatedLemma(apply_negamax(v));
+      assert negamax(u) == maximum(apply_minimax(v));
+    }
+  }
+
+  // partial_negamax(u, i) never exceeds negamax(u): it is the maximum of
+  // -negamax over a prefix of the children.
+  lemma PartialNegamaxUpperBoundLemma(u: Node, i: nat)
+    requires turn_based(u)
+    requires 0 <= i <= |u.children|
+    ensures partial_negamax(u, i) <= negamax(u)
+  {
+    reveal partial_negamax();
+    if i > 0
+    {
+      ghost var a := apply_negamax(u.children[..i]);
+      ghost var k :| 0 <= k < |a| && a[k] == minimum'(a);
+      assert a[k] == negamax(u.children[k]);
+      NegamaxChildrenLemma(u);
+      assert apply_negamax(u.children)[k] == negamax(u.children[k]);
     }
   }
 
@@ -193,7 +264,7 @@ abstract module Lemmas
 
   // Proves that partial negamax alpha-beta result over all children equals full result
   lemma PartialNegamaxAlphaBetaLemma(value: bounded_int, u: Node, i: nat, alpha: bounded_int, beta: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires i == |u.children| > 0
     requires is_partial_negamax_ab_result(value, u, i, alpha, beta)
     ensures is_negamax_ab_result(value, u, alpha, beta)

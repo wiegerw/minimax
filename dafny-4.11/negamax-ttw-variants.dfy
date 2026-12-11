@@ -31,7 +31,7 @@ abstract module NegamaxTTWCurrentAlphaModule
       returns (result: bounded_int)
       modifies this`T
       requires alpha0 < beta0
-      requires turn_based()
+      requires turn_based(u)
       requires is_valid_table(T)
       ensures is_negamax_tt_result(result, u, alpha0, beta0, depth)
       ensures is_valid_table(T)
@@ -91,7 +91,7 @@ abstract module NegamaxTTWCurrentAlphaModule
     lemma TableUpdateCurrentAlphaLemma(value: bounded_int, u: Node, alpha: bounded_int, alpha0: bounded_int, beta0: bounded_int, depth: nat, T: TranspositionTable)
       requires alpha0 < beta0
       requires value <= alpha0 ==> alpha == alpha0
-      requires turn_based()
+      requires turn_based(u)
       requires is_negamax_tt_result(value, u, alpha0, beta0, depth)
       requires is_valid_table(T)
       ensures value >= beta0 ==> is_valid_table(T[u := TableEntry_(depth, value, Lowerbound)])
@@ -123,7 +123,7 @@ abstract module NegamaxTTWExtraDepthConditionModule
       returns (result: bounded_int)
       modifies this`T
       requires alpha0 < beta0
-      requires turn_based()
+      requires turn_based(u)
       requires is_valid_table(T)
       ensures is_negamax_tt_result(result, u, alpha0, beta0, depth)
       ensures is_valid_table(T)
@@ -198,7 +198,7 @@ abstract module NegamaxTTWFishburnPropagationModule
       returns (result: bounded_int)
       modifies this`T
       requires alpha < beta
-      requires turn_based()
+      requires turn_based(u)
       requires is_valid_table(T)
       ensures is_negamax_tt_result(result, u, alpha, beta, depth)
       ensures is_valid_table(T)
@@ -258,7 +258,7 @@ abstract module NegamaxTTWFishburnPropagationModule
   }
 
   lemma LoopBreakHelperLemma(u: Node, u': Node, v: Node, v': Node, i: nat, depth: nat, alpha: bounded_int, beta: bounded_int, old_alpha: bounded_int, old_value: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u')
     requires 0 <= i < |u.children|
     requires |u.children| == |u'.children|
     requires u' == replace_child(u, i, v')
@@ -273,11 +273,12 @@ abstract module NegamaxTTWFishburnPropagationModule
     reveal partial_negamax();
     NegamaxMinMaxLemma(u', i);
     assert partial_negamax(u', i + 1) == max(partial_negamax(u', i), -negamax(u'.children[i]));
+    PartialNegamaxUpperBoundLemma(u', i + 1);
     assert value <= negamax(u');
   }
 
   lemma LoopBreakLemma(u: Node, v: Node, i: nat, depth: nat, alpha: bounded_int, beta: bounded_int, old_alpha: bounded_int, old_value: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u.children|
     requires depth > 0
     requires v == u.children[i]
@@ -302,6 +303,7 @@ abstract module NegamaxTTWFishburnPropagationModule
   
       var u'' := replace_child(u', i, v');
       assert is_expansion(u'', u, depth);
+      TurnBasedExpansionLemma(u'', u, depth);
 
       LoopBreakHelperLemma(u', u'', v, v', i, depth, alpha, beta, old_alpha, old_value, value, negamax_v);
       assert is_negamax_ab_result(value, u'', alpha, beta);
@@ -310,6 +312,8 @@ abstract module NegamaxTTWFishburnPropagationModule
     {
       reveal partial_negamax();
       var u' := replace_child(u, i, v');
+      ExpansionReplaceChildLemma(u, u', v, v', i, depth);
+      TurnBasedExpansionLemma(u', u, depth);
 
       LoopBreakHelperLemma(u, u', v, v', i, depth, alpha, beta, old_alpha, old_value, value, negamax_v);
       assert is_negamax_ab_result(value, u', alpha, beta);
@@ -343,7 +347,7 @@ abstract module NegamaxTTWFishburnPropagationModule
   }
 
   lemma LoopMaintenanceLemma(u: Node, v: Node, i: nat, depth: nat, alpha: bounded_int, beta: bounded_int, old_alpha: bounded_int, old_value: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u.children|
     requires depth > 0
     requires v == u.children[i]
@@ -378,6 +382,7 @@ abstract module NegamaxTTWFishburnPropagationModule
       var u'' := replace_child(u', i, v');
       assert is_expansion(u'', u, depth);
 
+      TurnBasedExpansionLemma(u'', u, depth);
       LoopMaintenanceHelperLemma(u', u'', v, v', i, depth, alpha, beta, old_alpha, old_value, value, negamax_v);
 
       if i == |u.children| - 1
@@ -398,6 +403,7 @@ abstract module NegamaxTTWFishburnPropagationModule
       if i == |u.children| - 1
       {
         assert is_partial_negamax_ab_result(value, u', i + 1, alpha, beta);
+        TurnBasedExpansionLemma(u', u, depth);
         PartialNegamaxAlphaBetaLemma(value, u', i + 1, alpha, beta);
         assert is_negamax_ab_result(value, u', alpha, beta);
       }

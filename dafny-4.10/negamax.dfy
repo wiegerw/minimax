@@ -21,7 +21,7 @@ abstract module NegamaxModule
   {
     // Standard negamax: equivalent to minimax but with unified perspective
     method Negamax(u: Node) returns (result: bounded_int)
-      requires turn_based()
+      requires turn_based(u)
       ensures result == negamax(u)
     {
       reveal partial_negamax();
@@ -51,7 +51,7 @@ abstract module NegamaxModule
 
   // Proves loop invariant maintenance for negamax algorithm
   lemma LoopMaintenanceLemma(u: Node, v: Node, i: nat, value: int, old_value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u.children|
     requires v == u.children[i]
     requires old_value == partial_negamax(u, i)

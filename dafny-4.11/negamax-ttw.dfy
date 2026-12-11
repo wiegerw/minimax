@@ -57,6 +57,22 @@ abstract module ExpansionModule
   {
   }
 
+  // An expansion of a turn-based tree is turn-based (it has the same colors,
+  // and possibly fewer subtrees)
+  lemma TurnBasedExpansionLemma(u': Node, u: Node, depth: nat)
+    requires turn_based(u)
+    requires is_expansion(u', u, depth)
+    ensures turn_based(u')
+  {
+    var v := u.children;
+    var v' := u'.children;
+    forall w' | w' in v' ensures color(w') == -color(u') && turn_based(w')
+    {
+      var j :| 0 <= j < |v'| && v'[j] == w';
+      TurnBasedExpansionLemma(w', v[j], if depth > 0 then depth - 1 else 0);
+    }
+  }
+
   // Replacing a child v with an expansion v' preserves being an expansion
   lemma ExpansionReplaceChildLemma(u: Node, u': Node, v: Node, v': Node, i: nat, depth: nat)
     requires depth > 0
@@ -235,7 +251,7 @@ abstract module NegamaxTTWLoopModule
   import opened NegamaxTTWCoreModule
 
   lemma LoopBreakHelperLemma(u: Node, u': Node, v: Node, v': Node, i: nat, depth: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, old_value: bounded_int, alpha: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u')
     requires 0 <= i < |u.children|
     requires |u.children| == |u'.children|
     requires u' == replace_child(u, i, v')
@@ -255,10 +271,11 @@ abstract module NegamaxTTWLoopModule
     assert partial_negamax(u', i + 1) >= beta0;
     assert value >= beta0;
     PartialNegamaxLemma(u');
+    PartialNegamaxUpperBoundLemma(u', i + 1);
   }
 
   lemma LoopBreakLemma(u: Node, v: Node, i: nat, depth: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, old_value: bounded_int, alpha: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u.children|
     requires depth > 0
     requires v == u.children[i]
@@ -287,6 +304,7 @@ abstract module NegamaxTTWLoopModule
       var u'' := replace_child(u', i, v');
       assert is_expansion(u'', u, depth);
 
+      TurnBasedExpansionLemma(u'', u, depth);
       LoopBreakHelperLemma(u', u'', v, v', i, depth, alpha0, beta0, old_alpha, old_value, alpha, value, negamax_v);
       assert is_negamax_ab_result(value, u'', alpha0, beta0);
     }
@@ -294,6 +312,8 @@ abstract module NegamaxTTWLoopModule
     {
       reveal partial_negamax();
       var u' := replace_child(u, i, v');
+      ExpansionReplaceChildLemma(u, u', v, v', i, depth);
+      TurnBasedExpansionLemma(u', u, depth);
 
       LoopBreakHelperLemma(u, u', v, v', i, depth, alpha0, beta0, old_alpha, old_value, alpha, value, negamax_v);
       assert is_negamax_ab_result(value, u', alpha0, beta0);
@@ -335,7 +355,7 @@ abstract module NegamaxTTWLoopModule
   }
 
   lemma LoopMaintenanceLemma(u: Node, v: Node, i: nat, depth: nat, alpha0: bounded_int, beta0: bounded_int, old_alpha: bounded_int, old_value: bounded_int, alpha: bounded_int, value: bounded_int, negamax_v: bounded_int)
-    requires turn_based()
+    requires turn_based(u)
     requires 0 <= i < |u.children|
     requires depth > 0
     requires v == u.children[i]
@@ -374,6 +394,7 @@ abstract module NegamaxTTWLoopModule
       var u'' := replace_child(u', i, v');
       assert is_expansion(u'', u, depth);
 
+      TurnBasedExpansionLemma(u'', u, depth);
       LoopMaintenanceHelperLemma(u', u'', v, v', i, depth, alpha0, beta0, old_alpha, old_value, alpha, value, negamax_v);
 
       if i == |u.children| - 1
@@ -394,6 +415,7 @@ abstract module NegamaxTTWLoopModule
       if i == |u.children| - 1
       {
         assert is_partial_negamax_ab_result(value, u', i + 1, alpha0, beta0);
+        TurnBasedExpansionLemma(u', u, depth);
         PartialNegamaxAlphaBetaLemma(value, u', i + 1, alpha0, beta0);
         assert is_negamax_ab_result(value, u', alpha0, beta0);
       }
@@ -419,7 +441,7 @@ abstract module NegamaxTTWModule
       returns (result: bounded_int)
       modifies this`T
       requires alpha0 < beta0
-      requires turn_based()
+      requires turn_based(u)
       requires is_valid_table(T)
       ensures is_negamax_tt_result(result, u, alpha0, beta0, depth)
       ensures is_valid_table(T)

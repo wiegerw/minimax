@@ -52,21 +52,26 @@ The table summarizes the reports at the ends of [`logs/dafny-4.10.log`](logs/daf
 
 | Dafny source | 4.10.0 result | Time (s) | 4.11.0 result | Time (s) |
 | --- | ---: | ---: | ---: | ---: |
-| `definitions.dfy` | Pass | 0.87 | Pass | 0.86 |
-| `lemmas.dfy` | Pass | 1.91 | Pass | 1.50 |
-| `minimax-alpha-beta.dfy` | Pass | 3.68 | Pass | 2.41 |
-| `minimax.dfy` | Pass | 0.81 | Pass | 0.81 |
-| `negamax-alpha-beta.dfy` | Pass | 4.98 | Pass | 4.71 |
-| `negamax.dfy` | Pass | 0.86 | Pass | 0.85 |
-| `negamax-ttp.dfy` | Pass | 5.63 | Pass | 8.04 |
-| `negamax-ttw.dfy` | Pass | 2.11 | Pass | 2.93 |
-| `negamax-ttw-variants.dfy` | Pass | 2.17 | Pass | 2.27 |
-| `test-definitions.dfy` | Pass | 0.90 | Pass | 0.87 |
+| `definitions.dfy` | Pass | 0.92 | Pass | 0.97 |
+| `lemmas.dfy` | Pass | 2.05 | Pass | 1.42 |
+| `minimax-alpha-beta.dfy` | Pass | 4.05 | Pass | 2.89 |
+| `minimax.dfy` | Pass | 0.86 | Pass | 0.89 |
+| `negamax-alpha-beta.dfy` | Pass | 2.83 | Pass | 2.86 |
+| `negamax.dfy` | Pass | 0.94 | Pass | 0.98 |
+| `negamax-ttp.dfy` | Pass | 4.03 | Pass | 5.72 |
+| `negamax-ttw.dfy` | Pass | 1.86 | Pass | 1.99 |
+| `negamax-ttw-variants.dfy` | Pass | 2.59 | Pass | 1.81 |
+| `test-definitions.dfy` | Pass | 0.95 | Pass | 0.92 |
 | **Total files passing** | **10 / 10** |  | **10 / 10** |  |
+
+### Note on `turn_based`
+
+An earlier version of the Dafny sources incorrectly defined `turn_based()` as a global predicate over all nodes. That predicate is unsatisfiable, so the proofs that required it held vacuously. It has been replaced by the per-tree predicate `turn_based(u)`, and the negamax algorithms now require
+`turn_based(u)` for their input tree.
 
 ## Project status
 
-This repository is intended to serve as a stable artifact accompanying the published work. Further minimax verification work is expected to continue as a separate, larger-scale verification effort.
+This repository is intended to serve as a stable artifact accompanying the published work. Further minimax verification work is continued in a separate, larger-scale verification effort, see [https://10x10.org/dafny/current](https://10x10.org/dafny/current).
 
 ## License
 
